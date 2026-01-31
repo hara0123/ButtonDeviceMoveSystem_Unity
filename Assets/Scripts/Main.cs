@@ -1,10 +1,27 @@
+using System;
+using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using TMPro;
+using UnityEditor.Experimental.GraphView;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 public class Main : MonoBehaviour
 {
     public TextMeshProUGUI debugText_;
+    public TextMeshProUGUI IPAddrText_;
+    public TextMeshProUGUI receivedText_;
+
+    [SerializeField] int port_ = 55555;
+
+    TcpListener listener_;
+    CancellationTokenSource cts_;
+
+    readonly ConcurrentQueue<string> rxQueue_ = new ConcurrentQueue<string>();
 
     public bool[,] motorCommand_ = new bool[3, 3] {
         {false, false, false}, // モーター1、←、→、停止
@@ -12,10 +29,45 @@ public class Main : MonoBehaviour
         {false, false, false}, // モーター3、←、→、停止
     };
 
+    private void Awake()
+    {
+        Application.runInBackground = true;
+    }
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    async void Start()
     {
         debugText_.text = "Start";
+
+        IPAddrText_.text = GetPreferredLocalIPv4();
+        receivedText_.text = "Receive";
+
+        cts_ = new CancellationTokenSource();
+
+        listener_ = new TcpListener(IPAddress.Any, port_);
+        listener_.Start();
+        Debug.Log($"[Server] Listening on 0.0.0.0:{port_}");
+
+        try
+        {
+            // 複数クライアントを受け付ける
+            while (!cts_.IsCancellationRequested)
+            {
+                TcpClient client = await listener_.AcceptTcpClientAsync();
+                Debug.Log("[Server] Client connected");
+
+                // クライアントごとに受信ループを走らせる（待受ループは止めない）
+                _ = HandleClientAsync(client, cts_.Token);
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // Stop()でAcceptが解除されるとここに来る可能性あり、正常
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError("[Server] Accept loop error: " + ex);
+        }
     }
 
     // Update is called once per frame
@@ -72,5 +124,124 @@ public class Main : MonoBehaviour
             // モーター3：停止
             motorCommand_[2, 2] = true;
         }
+
+        while (rxQueue_.TryDequeue(out var msg))
+        {
+            receivedText_.text = msg;
+            int motNo;
+            int behavior;
+            // msg = "Mot1,0E";
+            bool result = Decode(msg, out motNo, out behavior);
+            if (result)
+            {
+                motorCommand_[motNo, behavior] = true;
+            }
+            Debug.Log("result:" + result.ToString() + ", motNo:" + motNo.ToString() + ", beh.:" + behavior.ToString());
+        }
+    }
+
+    bool Decode(string msg, out int motNo, out int behavior)
+    {
+        // 送信文字列フォーマット Mot[n],[x]E
+        // 例：モーター1を正転させる＝Mot1,0E
+        if (msg.Length != 7)
+        {
+            motNo = -1;
+            behavior = -1;
+            return false;
+        }
+
+        if (msg[0] != 'M' || msg[1] != 'o' || msg[2] != 't' || msg[4] != ',' || msg[6] != 'E')
+        {
+            motNo = -1;
+            behavior = -1;
+            return false;
+        }
+
+        motNo = msg[3] - '0';
+        behavior = msg[5] - '0';
+
+        // 範囲外チェック、motNo・behaviorともに0～2
+        if (motNo < 0 || motNo > 2 || behavior < 0 || behavior > 2)
+        {
+            motNo = -1;
+            behavior = -1;
+            return false;
+        }
+        else
+            return true;
+    }
+
+    public static string GetPreferredLocalIPv4()
+    {
+        using (var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, 0))
+        {
+            // 外へ出るときに使うローカルIPが選ばれる、実際の通信はしない
+            s.Connect("8.8.8.8", 65530);
+            return ((IPEndPoint)s.LocalEndPoint).Address.ToString();
+        }
+    }
+
+    async Task HandleClientAsync(TcpClient client, CancellationToken ct)
+    {
+        using (client)
+        using (NetworkStream stream = client.GetStream())
+        {
+            var buf = new byte[4096];
+            var sb = new StringBuilder();
+
+            try
+            {
+                while (!ct.IsCancellationRequested)
+                {
+                    int n = await stream.ReadAsync(buf, 0, buf.Length, ct);
+                    if (n == 0)
+                        break; // 切断
+
+                    sb.Append(Encoding.UTF8.GetString(buf, 0, n));
+
+                    // 改行区切りで取り出す（\n）
+                    while (true)
+                    {
+                        string s = sb.ToString();
+                        int idx = s.IndexOf('\n');
+                        if (idx < 0) break;
+
+                        string line = s.Substring(0, idx).TrimEnd('\r'); // \r\n対策
+                        sb.Remove(0, idx + 1);
+
+                        rxQueue_.Enqueue(line);
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // 正常終了
+            }
+            catch (System.IO.IOException)
+            {
+                // クライアント切断扱い
+            }
+            catch (ObjectDisposedException)
+            {
+                // 終了
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError("[Server] Client loop error: " + ex);
+            }
+        }
+
+        Debug.Log("[Server] Client disconnected");
+    }
+
+    void OnDestroy()
+    {
+        try
+        {
+            cts_?.Cancel();
+            listener_?.Stop();
+        }
+        catch { }
     }
 }
