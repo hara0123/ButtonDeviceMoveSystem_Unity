@@ -130,7 +130,6 @@ public class Main : MonoBehaviour
             receivedText_.text = msg;
             int motNo;
             int behavior;
-            // msg = "Mot1,0E";
             bool result = Decode(msg, out motNo, out behavior);
             if (result)
             {
