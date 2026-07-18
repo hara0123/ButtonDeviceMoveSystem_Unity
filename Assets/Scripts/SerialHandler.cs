@@ -15,13 +15,9 @@ public class SerialHandler : MonoBehaviour
     public delegate void SerialDataReceivedEventHandler(string message);
     public event SerialDataReceivedEventHandler OnDataReceived;
 
-    // COM10以上は\\\\.\\を付加しないと開けない。
-    // portNameに直接代入すると失敗するので、ここでいったん別の変数に代入し、AwakeでportNameに代入
-    // myPortNameが空文字列であればOpenを呼ばない＝デバイスがなくてもアプリケーションを実行することができる
-    string myPortName = PassCOMPort.selectedCOMPortName;
-    int bitRate = PassCOMPort.selectedCOMPortBitrate;
-
+    // COMポート名は設定ファイルから読み込むため、ここには書かない
     public string portName;
+    public int bitRate = 115200;
     
     SerialPort serialPort_;
     Thread thread_;
@@ -38,11 +34,12 @@ public class SerialHandler : MonoBehaviour
 
     void Awake()
     {
-        if (myPortName != "")
-        {
-            portName = myPortName;
-            Open();
-        }
+        PassCOMPort.LoadCOMPortSetting();
+
+        portName = PassCOMPort.selectedCOMPortName;
+        bitRate = PassCOMPort.selectedCOMPortBitrate;
+
+        Open();
     }
 
     void Update()
@@ -64,19 +61,30 @@ public class SerialHandler : MonoBehaviour
 
     private void Open()
     {
-        serialPort_ = new SerialPort(portName, bitRate, Parity.None, 8, StopBits.One);
+        try
+        {
+            serialPort_ = new SerialPort(portName, bitRate, Parity.None, 8, StopBits.One);
 
-        serialPort_.NewLine = "\n"; // 行の最後に改行をつける設定
+            serialPort_.RtsEnable = true;
+            serialPort_.DtrEnable = true;
 
-        serialPort_.RtsEnable = true;
-        serialPort_.DtrEnable = true;
+            serialPort_.Open();
 
-        serialPort_.Open();
+            isRunning_ = true;
 
-        isRunning_ = true;
+            thread_ = new Thread(Read);
+            thread_.Start();
+        }
+        catch (Exception e)
+        {
+            isRunning_ = false;
 
-        thread_ = new Thread(Read);
-        thread_.Start();
+            Debug.LogError(
+                $"シリアルポートを開けませんでした。\n"
+                + $"ポート: {portName}\n"
+                + $"ビットレート: {bitRate}\n"
+                + e.Message);
+        }
     }
 
     private void Close()
