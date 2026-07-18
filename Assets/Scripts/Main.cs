@@ -6,7 +6,6 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using TMPro;
-using UnityEditor.Experimental.GraphView;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -24,9 +23,9 @@ public class Main : MonoBehaviour
     readonly ConcurrentQueue<string> rxQueue_ = new ConcurrentQueue<string>();
 
     public bool[,] motorCommand_ = new bool[3, 3] {
-        {false, false, false}, // ƒ‚[ƒ^[1A©A¨A’â~
-        {false, false, false}, // ƒ‚[ƒ^[2A©A¨A’â~
-        {false, false, false}, // ƒ‚[ƒ^[3A©A¨A’â~
+        {false, false, false}, // ï¿½ï¿½ï¿½[ï¿½^ï¿½[1ï¿½Aï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½Aï¿½ï¿½~
+        {false, false, false}, // ï¿½ï¿½ï¿½[ï¿½^ï¿½[2ï¿½Aï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½Aï¿½ï¿½~
+        {false, false, false}, // ï¿½ï¿½ï¿½[ï¿½^ï¿½[3ï¿½Aï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½Aï¿½ï¿½~
     };
 
     private void Awake()
@@ -50,19 +49,19 @@ public class Main : MonoBehaviour
 
         try
         {
-            // •¡”ƒNƒ‰ƒCƒAƒ“ƒg‚ğó‚¯•t‚¯‚é
+            // ï¿½ï¿½ï¿½ï¿½ï¿½Nï¿½ï¿½ï¿½Cï¿½Aï¿½ï¿½ï¿½gï¿½ï¿½ï¿½ó‚¯•tï¿½ï¿½ï¿½ï¿½
             while (!cts_.IsCancellationRequested)
             {
                 TcpClient client = await listener_.AcceptTcpClientAsync();
                 Debug.Log("[Server] Client connected");
 
-                // ƒNƒ‰ƒCƒAƒ“ƒg‚²‚Æ‚ÉóMƒ‹[ƒv‚ğ‘–‚ç‚¹‚éi‘Òóƒ‹[ƒv‚Í~‚ß‚È‚¢j
+                // ï¿½Nï¿½ï¿½ï¿½Cï¿½Aï¿½ï¿½ï¿½gï¿½ï¿½ï¿½Æ‚Éï¿½Mï¿½ï¿½ï¿½[ï¿½vï¿½ğ‘–‚ç‚¹ï¿½ï¿½iï¿½Òóƒ‹[ï¿½vï¿½Í~ï¿½ß‚È‚ï¿½ï¿½j
                 _ = HandleClientAsync(client, cts_.Token);
             }
         }
         catch (ObjectDisposedException)
         {
-            // Stop()‚ÅAccept‚ª‰ğœ‚³‚ê‚é‚Æ‚±‚±‚É—ˆ‚é‰Â”\«‚ ‚èA³í
+            // Stop()ï¿½ï¿½Acceptï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ‚ï¿½ï¿½ï¿½ï¿½É—ï¿½ï¿½ï¿½Â”\ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½ï¿½
         }
         catch (Exception ex)
         {
@@ -79,49 +78,49 @@ public class Main : MonoBehaviour
 
         if (currentKey.qKey.wasPressedThisFrame)
         {
-            // ƒ‚[ƒ^[1F©
+            // ï¿½ï¿½ï¿½[ï¿½^ï¿½[1ï¿½Fï¿½ï¿½
             motorCommand_[0, 0] = true;
         }
         if (currentKey.eKey.wasPressedThisFrame)
         {
-            // ƒ‚[ƒ^[1F¨
+            // ï¿½ï¿½ï¿½[ï¿½^ï¿½[1ï¿½Fï¿½ï¿½
             motorCommand_[0, 1] = true;
         }
         if (currentKey.wKey.wasPressedThisFrame)
         {
-            // ƒ‚[ƒ^[1F’â~
+            // ï¿½ï¿½ï¿½[ï¿½^ï¿½[1ï¿½Fï¿½ï¿½~
             motorCommand_[0, 2] = true;
         }
 
         if (currentKey.aKey.wasPressedThisFrame)
         {
-            // ƒ‚[ƒ^[2F©
+            // ï¿½ï¿½ï¿½[ï¿½^ï¿½[2ï¿½Fï¿½ï¿½
             motorCommand_[1, 0] = true;
         }
         if (currentKey.dKey.wasPressedThisFrame)
         {
-            // ƒ‚[ƒ^[2F¨
+            // ï¿½ï¿½ï¿½[ï¿½^ï¿½[2ï¿½Fï¿½ï¿½
             motorCommand_[1, 1] = true;
         }
         if (currentKey.sKey.wasPressedThisFrame)
         {
-            // ƒ‚[ƒ^[2F’â~
+            // ï¿½ï¿½ï¿½[ï¿½^ï¿½[2ï¿½Fï¿½ï¿½~
             motorCommand_[1, 2] = true;
         }
 
         if (currentKey.zKey.wasPressedThisFrame)
         {
-            // ƒ‚[ƒ^[3F©
+            // ï¿½ï¿½ï¿½[ï¿½^ï¿½[3ï¿½Fï¿½ï¿½
             motorCommand_[2, 0] = true;
         }
         if (currentKey.cKey.wasPressedThisFrame)
         {
-            // ƒ‚[ƒ^[3F¨
+            // ï¿½ï¿½ï¿½[ï¿½^ï¿½[3ï¿½Fï¿½ï¿½
             motorCommand_[2, 1] = true;
         }
         if (currentKey.xKey.wasPressedThisFrame)
         {
-            // ƒ‚[ƒ^[3F’â~
+            // ï¿½ï¿½ï¿½[ï¿½^ï¿½[3ï¿½Fï¿½ï¿½~
             motorCommand_[2, 2] = true;
         }
 
@@ -141,8 +140,8 @@ public class Main : MonoBehaviour
 
     bool Decode(string msg, out int motNo, out int behavior)
     {
-        // ‘—M•¶š—ñƒtƒH[ƒ}ƒbƒg Mot[n],[x]E
-        // —áFƒ‚[ƒ^[1‚ğ³“]‚³‚¹‚éMot1,0E
+        // ï¿½ï¿½ï¿½Mï¿½ï¿½ï¿½ï¿½ï¿½ï¿½tï¿½Hï¿½[ï¿½}ï¿½bï¿½g Mot[n],[x]E
+        // ï¿½ï¿½Fï¿½ï¿½ï¿½[ï¿½^ï¿½[1ï¿½ğ³“]ï¿½ï¿½ï¿½ï¿½ï¿½éMot1,0E
         if (msg.Length != 7)
         {
             motNo = -1;
@@ -160,7 +159,7 @@ public class Main : MonoBehaviour
         motNo = msg[3] - '0';
         behavior = msg[5] - '0';
 
-        // ”ÍˆÍŠOƒ`ƒFƒbƒNAmotNoEbehavior‚Æ‚à‚É0`2
+        // ï¿½ÍˆÍŠOï¿½`ï¿½Fï¿½bï¿½Nï¿½AmotNoï¿½Ebehaviorï¿½Æ‚ï¿½ï¿½ï¿½0ï¿½`2
         if (motNo < 0 || motNo > 2 || behavior < 0 || behavior > 2)
         {
             motNo = -1;
@@ -175,7 +174,7 @@ public class Main : MonoBehaviour
     {
         using (var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, 0))
         {
-            // ŠO‚Öo‚é‚Æ‚«‚Ég‚¤ƒ[ƒJƒ‹IP‚ª‘I‚Î‚ê‚éAÀÛ‚Ì’ÊM‚Í‚µ‚È‚¢
+            // ï¿½Oï¿½Öoï¿½ï¿½Æ‚ï¿½ï¿½Égï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½Jï¿½ï¿½IPï¿½ï¿½ï¿½Iï¿½Î‚ï¿½ï¿½Aï¿½ï¿½ï¿½Û‚Ì’ÊMï¿½Í‚ï¿½ï¿½È‚ï¿½
             s.Connect("8.8.8.8", 65530);
             return ((IPEndPoint)s.LocalEndPoint).Address.ToString();
         }
@@ -195,18 +194,18 @@ public class Main : MonoBehaviour
                 {
                     int n = await stream.ReadAsync(buf, 0, buf.Length, ct);
                     if (n == 0)
-                        break; // Ø’f
+                        break; // ï¿½Ø’f
 
                     sb.Append(Encoding.UTF8.GetString(buf, 0, n));
 
-                    // ‰üs‹æØ‚è‚Åæ‚èo‚·i\nj
+                    // ï¿½ï¿½ï¿½sï¿½ï¿½Ø‚ï¿½Åï¿½ï¿½oï¿½ï¿½ï¿½i\nï¿½j
                     while (true)
                     {
                         string s = sb.ToString();
                         int idx = s.IndexOf('\n');
                         if (idx < 0) break;
 
-                        string line = s.Substring(0, idx).TrimEnd('\r'); // \r\n‘Îô
+                        string line = s.Substring(0, idx).TrimEnd('\r'); // \r\nï¿½Îï¿½
                         sb.Remove(0, idx + 1);
 
                         rxQueue_.Enqueue(line);
@@ -215,15 +214,15 @@ public class Main : MonoBehaviour
             }
             catch (OperationCanceledException)
             {
-                // ³íI—¹
+                // ï¿½ï¿½ï¿½ï¿½Iï¿½ï¿½
             }
             catch (System.IO.IOException)
             {
-                // ƒNƒ‰ƒCƒAƒ“ƒgØ’fˆµ‚¢
+                // ï¿½Nï¿½ï¿½ï¿½Cï¿½Aï¿½ï¿½ï¿½gï¿½Ø’fï¿½ï¿½ï¿½ï¿½
             }
             catch (ObjectDisposedException)
             {
-                // I—¹
+                // ï¿½Iï¿½ï¿½
             }
             catch (Exception ex)
             {
